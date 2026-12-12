@@ -1,6 +1,10 @@
+// ===== Состояние игры =====
+
 let secretNumber = "";
-let attempts = []; 
+let attempts = []; // [{ guess: "1234", bulls: 1, cows: 2 }]
 let isGameOver = false;
+
+// ===== Ссылки на DOM =====
 
 const statusEl = document.getElementById("status");
 const form = document.getElementById("guess-form");
@@ -11,49 +15,11 @@ const attemptsCountEl = document.getElementById("attempts-count");
 const historyEl = document.getElementById("history");
 const newGameBtn = document.getElementById("new-game-btn");
 
-function generateSecretNumber() {
-  const digits = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
+// Функции generateSecretNumber, validateInput, countBullsAndCows,
+// declineBulls и declineCows лежат в logic.js (подключён в index.html раньше этого файла).
 
-  for (let i = digits.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [digits[i], digits[j]] = [digits[j], digits[i]];
-  }
+// ===== Рендер истории попыток =====
 
-  return digits.slice(0, 4).join("");
-}
-function validateInput(value) {
-  if (value.length !== 4) {
-    return { valid: false, message: "Нужно ввести ровно 4 цифры." };
-  }
-
-  if (!/^[0-9]{4}$/.test(value)) {
-    return { valid: false, message: "Можно вводить только цифры." };
-  }
-
-  const uniqueDigits = new Set(value.split(""));
-  if (uniqueDigits.size !== 4) {
-    return { valid: false, message: "Цифры не должны повторяться." };
-  }
-
-  return { valid: true, message: "" };
-}
-function countBullsAndCows(secret, guess) {
-  let bulls = 0;
-  let cows = 0;
-
-  const secretDigits = secret.split("");
-  const guessDigits = guess.split("");
-
-  guessDigits.forEach((digit, index) => {
-    if (digit === secretDigits[index]) {
-      bulls++;
-    } else if (secretDigits.includes(digit)) {
-      cows++;
-    }
-  });
-
-  return { bulls, cows };
-}
 function createHistoryItem(attempt) {
   const li = document.createElement("li");
   li.className = "history__item";
@@ -87,18 +53,6 @@ function createHistoryItem(attempt) {
   return li;
 }
 
-function declineBulls(n) {
-  if (n === 1) return "бык";
-  if (n >= 2 && n <= 4) return "быка";
-  return "быков";
-}
-
-function declineCows(n) {
-  if (n === 1) return "корова";
-  if (n >= 2 && n <= 4) return "коровы";
-  return "коров";
-}
-
 function render() {
   historyEl.innerHTML = "";
 
@@ -108,6 +62,9 @@ function render() {
 
   attemptsCountEl.textContent = attempts.length;
 }
+
+// ===== Управление состоянием игры =====
+
 function startNewGame() {
   secretNumber = generateSecretNumber();
   attempts = [];
@@ -122,6 +79,8 @@ function startNewGame() {
 
   render();
   input.focus();
+
+  // console.log(secretNumber); // временно для проверки во время разработки
 }
 
 function endGame(attemptsMade) {
@@ -131,31 +90,34 @@ function endGame(attemptsMade) {
   statusEl.textContent = `Победа! Угадано за ${attemptsMade} попыток.`;
   statusEl.classList.add("vault__status--win");
 }
+
+// ===== Обработчик отправки попытки =====
+
 form.addEventListener("submit", (event) => {
-  event.preventDefault(); // 1. Отменяем перезагрузку страницы
+  event.preventDefault();
 
-  if (isGameOver) return; // 2. Если игра окончена, ничего не делаем
+  if (isGameOver) return;
 
-  const guess = input.value.trim(); // 3. Убираем лишние пробелы
-  const validation = validateInput(guess); // 4. Проверяем валидность
+  const guess = input.value.trim();
+  const validation = validateInput(guess);
 
   if (!validation.valid) {
     errorMsg.textContent = validation.message;
     errorMsg.classList.add("guess-form__error--visible");
-    return; // Прерываем выполнение, если ввод некорректный
+    return;
   }
 
-  errorMsg.classList.remove("guess-form__error--visible"); // Скрываем прошлую ошибку
+  errorMsg.classList.remove("guess-form__error--visible");
 
-  const { bulls, cows } = countBullsAndCows(secretNumber, guess); // Считаем результат
-  attempts.push({ guess, bulls, cows }); // Добавляем попытку в массив
-  render() // Перерисовываем историю
+  const { bulls, cows } = countBullsAndCows(secretNumber, guess);
+  attempts.push({ guess, bulls, cows });
+  render();
 
-  input.value = ""; // Очищаем поле ввода
-  input.focus(); // Возвращаем фокус
+  input.value = "";
+  input.focus();
 
   if (bulls === 4) {
-    endGame(attempts.length); // Если угадал все 4 цифры — победа!
+    endGame(attempts.length);
   }
 });
 
@@ -164,5 +126,7 @@ input.addEventListener("input", () => {
 });
 
 newGameBtn.addEventListener("click", startNewGame);
+
+// ===== Старт игры при загрузке страницы =====
 
 startNewGame();
